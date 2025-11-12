@@ -19,14 +19,42 @@ namespace Bejan_Ionela_lab2.Pages.Books
             _context = context;
         }
 
-        public IList<Book> Book { get;set; } = default!;
+        // listă simplă de Book (folosită de View)
+        public IList<Book> Book { get; set; } = default!;
 
-        public async Task OnGetAsync()
+        // obiect compozit pentru cărți + categorii
+        public BookData BookD { get; set; } = default!;
+
+        // ID-ul cărții selectate (pentru highlight)
+        public int BookID { get; set; }
+
+        // ID-ul categoriei selectate (dacă vrei filtrare)
+        public int CategoryID { get; set; }
+
+        public async Task OnGetAsync(int? id, int? categoryID)
         {
-            Book = await _context.Book
-                 .Include(b => b.Publisher)
-                 .Include(b => b.Author)
-                 .ToListAsync();
+            BookD = new BookData();
+
+            // Include toate entitățile legate
+            BookD.Books = await _context.Book
+                .Include(b => b.Author) // de la lab 2
+                .Include(b => b.Publisher)
+                .Include(b => b.BookCategories)
+                    .ThenInclude(bc => bc.Category)
+                .AsNoTracking()
+                .OrderBy(b => b.Title)
+                .ToListAsync();
+
+            if (id != null)
+            {
+                BookID = id.Value;
+                Book book = BookD.Books
+                    .Where(i => i.ID == id.Value)
+                    .Single();
+                // selectează categoriile pentru cartea curentă
+                BookD.Categories = book.BookCategories
+                    .Select(s => s.Category);
+            }
         }
     }
 }
